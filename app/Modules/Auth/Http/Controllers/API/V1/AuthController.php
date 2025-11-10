@@ -37,6 +37,7 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required | string | email | max:255',
             'password' => 'required | string | min:6',
+            'loggedIn' => 'boolean'
         ]);
 
         $user = User::query()->where('email', $request->email)->first();
@@ -44,7 +45,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
 
-        $token = $user->createToken('auth.token', ['*'], now()->addMonth());
+        $token = $request->loggedIn ? $user->createToken('auth.token', ['*'], now()->addMonth()) : $user->createToken('auth.token', ['*'], now()->addHours(24));
 
         return response()->json([
             'token' => $token->plainTextToken,
