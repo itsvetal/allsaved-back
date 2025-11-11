@@ -50,7 +50,7 @@ class AuthController extends Controller
         return response()->json([
             'token' => $token->plainTextToken,
             'user' => $user,
-        ], 201);
+        ], 200);
     }
 
     public function logout(Request $request)
