@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Modules\Post\Http\Controllers\API\V1;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Post\Models\Post;
+use Illuminate\Http\Request;
+
+class PostController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        $query = Post::with('user:id,name');
+
+        $query->when($request->filled('search'), function ($q) use($request) {
+            $q->where('title', 'like', "%{$request->search}%")
+                ->orWhere('content', 'like', "%{$request->search}%");
+        });
+
+        return $query->paginate(10);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+           'title' => 'required|string|max:255',
+            'content' => 'required|string',
+        ]);
+
+        $post = auth()->user()->posts()->create($validated);
+        return response()->json($post->load('user'), 201);
+    }
+    /**
+     * Display the specified resource.
+     */
+    public function show(Post $post): Post
+    {
+        return $post->load('user');
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, Post $post): \Illuminate\Http\JsonResponse|Post
+    {
+        if ($post->user_id !== auth()->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'content' => 'required|string',
+        ]);
+
+        $post->update($validated);
+        return $post->load('user');
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Post $post)
+    {
+        if ($post->user_id !== auth()->id()) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $post->delete();
+
+        return response()->json(['message' => 'Post is deleted']);
+    }
+}
