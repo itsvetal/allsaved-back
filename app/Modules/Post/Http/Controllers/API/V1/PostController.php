@@ -3,8 +3,10 @@
 namespace App\Modules\Post\Http\Controllers\API\V1;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Post\Http\Requests\API\V1\PostRequest;
 use App\Modules\Post\Models\Post;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PostController extends Controller
 {
@@ -26,12 +28,14 @@ class PostController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(PostRequest $request)
     {
-        $validated = $request->validate([
-           'title' => 'required|string|max:255',
-            'content' => 'required|string',
-        ]);
+        $validated = $request->validated();
+
+        if ($request->hasFile('thumbnail')) {
+            $thumbnailPath = $request->file('thumbnail')->store('thumbnails', 'public');
+            $validated['thumbnail'] = $thumbnailPath;
+        }
 
         $post = auth()->user()->posts()->create($validated);
         return response()->json($post->load('user'), 201);
@@ -47,16 +51,21 @@ class PostController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Post $post): \Illuminate\Http\JsonResponse|Post
+    public function update(PostRequest $request, Post $post): \Illuminate\Http\JsonResponse|Post
     {
         if ($post->user_id !== auth()->id) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'content' => 'required|string',
-        ]);
+        $validated = $request->validated();
+
+        if ($request->hasFile('thumbnail')) {
+            if ($post->thumbnail) {
+                Storage::disk('public')->delete($post->thumbnail);
+            }
+            $thumbnailPath = $request->file('thumbnail')->store('thumbnails', 'public');
+            $validated['thumbnail'] = $thumbnailPath;
+        }
 
         $post->update($validated);
         return $post->load('user');
@@ -69,6 +78,10 @@ class PostController extends Controller
     {
         if ($post->user_id !== auth()->id()) {
             return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        if ($post->thumbnail) {
+            Storage::disk('public')->delete($post->thumbnal);
         }
 
         $post->delete();
