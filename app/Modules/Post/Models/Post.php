@@ -17,6 +17,7 @@ class Post extends Model
         'user_id',
         'title',
         'content',
+        'thumbnail',
     ];
 
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
