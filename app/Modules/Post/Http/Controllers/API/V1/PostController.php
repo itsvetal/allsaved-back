@@ -24,7 +24,7 @@ class PostController extends Controller
         });
 
         return response()->json([
-            'posts' => PostResource::collection($query->paginate(10)),
+            $query->paginate(10),
         ]);
     }
 
