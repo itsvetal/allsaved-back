@@ -23,9 +23,12 @@ class PostController extends Controller
                 ->orWhere('content', 'like', "%{$request->search}%");
         });
 
-        return response()->json([
-            $query->paginate(10),
-        ]);
+        $posts = $query->paginate(10);
+        foreach ($posts as $post) {
+            $post->thumbnail = asset('storage/thumbnails/' . $post->thumbnail);
+        }
+
+        return response()->json($posts);
     }
 
     /**
