@@ -19,7 +19,7 @@ class PostResource extends JsonResource
             'userId' => $this->resource->user_id,
             'title' => $this->resource->title,
             'content' => $this->resource->content,
-            'thumbnail' => asset('storage/' . $this->resource->thumbnail) ?? ''
+            'thumbnail' => asset('storage/thumbnails/' . $this->resource->thumbnail) ?? ''
         ];
     }
 }

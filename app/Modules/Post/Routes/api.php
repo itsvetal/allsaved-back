@@ -8,4 +8,5 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('/posts', PostController::class);
     });
     Route::get('/posts', [PostController::class, 'index']);
+    Route::get('/posts/{post}', [PostController::class, 'show']);
 });

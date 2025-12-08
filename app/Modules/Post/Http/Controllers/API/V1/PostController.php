@@ -7,6 +7,7 @@ use App\Modules\Post\Http\Requests\API\V1\PostRequest;
 use App\Modules\Post\Http\Resources\API\V1\PostResource;
 use App\Modules\Post\Models\Post;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class PostController extends Controller
@@ -40,7 +41,8 @@ class PostController extends Controller
 
         if ($request->hasFile('thumbnail')) {
             $thumbnailPath = $request->file('thumbnail')->store('thumbnails', 'public');
-            $validated['thumbnail'] = $thumbnailPath;
+            $splitThumbnailPath = explode('/', $thumbnailPath);
+            $validated['thumbnail'] = $splitThumbnailPath[1];
         }
 
         $post = auth()->user()->posts()->create($validated);
@@ -53,7 +55,7 @@ class PostController extends Controller
      */
     public function show(Post $post): \Illuminate\Http\JsonResponse
     {
-        return response()->json(['post' => PostResource::make($post)]);
+        return response()->json(PostResource::make($post));
     }
 
     /**
@@ -61,9 +63,6 @@ class PostController extends Controller
      */
     public function update(PostRequest $request, Post $post): \Illuminate\Http\JsonResponse
     {
-        if ($post->user_id !== auth()->id) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
 
         $validated = $request->validated();
 
@@ -72,11 +71,12 @@ class PostController extends Controller
                 Storage::disk('public')->delete($post->thumbnail);
             }
             $thumbnailPath = $request->file('thumbnail')->store('thumbnails', 'public');
-            $validated['thumbnail'] = $thumbnailPath;
+            $splitThumbnailPath = explode('/', $thumbnailPath);
+            $validated['thumbnail'] = $splitThumbnailPath[1];
         }
 
         $post->update($validated);
-        return response()->json(['post' => PostResource::make($post)]);
+        return response()->json(PostResource::make($post));
     }
 
     /**
@@ -84,12 +84,8 @@ class PostController extends Controller
      */
     public function destroy(Post $post): \Illuminate\Http\JsonResponse
     {
-        if ($post->user_id !== auth()->id()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
-
         if ($post->thumbnail) {
-            Storage::disk('public')->delete($post->thumbnal);
+            Storage::disk('public')->delete($post->thumbnail);
         }
 
         $post->delete();
