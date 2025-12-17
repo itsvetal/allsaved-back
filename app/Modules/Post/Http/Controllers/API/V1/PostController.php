@@ -46,9 +46,7 @@ class PostController extends Controller
         }
 
         $post = auth()->user()->posts()->create($validated);
-        return response()->json([
-            'post' => PostResource::make($post),
-        ], 201);
+        return response()->json(PostResource::make($post), 201);
     }
     /**
      * Display the specified resource.
